@@ -1,33 +1,16 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexFounders Studio</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#1d2923;font:17px/1.55 system-ui}main{max-width:850px;margin:auto;padding:5vw 24px}header{color:#306547;font-weight:bold}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(44px,8vw,78px);margin:24px 0}section{padding:24px 0;border-top:1px solid #b6bdaf}textarea,input,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #839888}textarea,iframe{display:block;width:100%;margin:12px 0}button{background:#214c37;color:white;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;font:inherit}iframe{height:360px;background:white}#status{position:sticky;bottom:0;background:#faf7ef}</style>
+<style>*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#1d2923;font:17px/1.55 system-ui}main{max-width:850px;margin:auto;padding:5vw 24px}header{color:#306547;font-weight:bold}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(44px,8vw,78px);margin:24px 0}section{padding:24px 0;border-top:1px solid #b6bdaf}textarea,input,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #839888}textarea,iframe{display:block;width:100%;margin:12px 0}button{background:#214c37;color:white;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;font:inherit}iframe{height:360px;background:white}#status{position:sticky;bottom:0;background:#faf7ef}main{max-width:1280px}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:32px}aside{align-self:start;position:sticky;top:16px;background:#19352c;color:#fff6e4;border-radius:20px;padding:24px}aside h2{margin-top:0}#discussion{max-height:58vh;overflow:auto}article{background:#28493d;padding:16px;border-radius:14px;margin-bottom:10px;animation:arrive .35s ease-out}article p{margin:6px 0;white-space:pre-wrap}.thinking::before{content:'●';color:#a9e5b1;margin-right:8px;animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.2}}@keyframes arrive{from{opacity:0;transform:translateY(8px)}}@media(max-width:750px){.layout{display:flex;flex-direction:column}.layout>div{display:contents}aside{order:1;position:static;width:100%}.layout section~section{order:2}}@media(prefers-reduced-motion:reduce){article,.thinking::before{animation:none}}</style>
 <main><header>NexFounders / Studio</header><h1>Bring your idea to the table.</h1>
 <p>Fictional AI perspectives inspired by tech leaders. All dialogue is generated and unaffiliated with the people named.</p>
-<section><h2>Debate room</h2><label for="idea">Who is your idea for, and what problem would it solve?</label><textarea id="idea" rows="3" maxlength="2500"></textarea><p id="roster"></p><button id="debate">Convene the council</button><pre id="discussion"></pre></section>
+<div class="layout"><div><section><h2>Debate room</h2><label for="idea">Who is your idea for, and what problem would it solve?</label><textarea id="idea" rows="3" maxlength="2500"></textarea><p id="roster"></p><button id="debate">Convene the council</button></section>
 <section><h2>Build room</h2><label for="brief">Review and edit the council’s brief</label><textarea id="brief" rows="4"></textarea><button id="build">Build prototype</button><iframe hidden sandbox="allow-scripts" title="Generated prototype" id="preview" referrerpolicy="no-referrer"></iframe></section>
-<section><h2>Customer room</h2><p>Simulated customers review the prototype markup for friction. These are predictions about usability.</p><label>Reviewers <input id="count" type="number" min="1" max="100" value="5"></label> <button id="test">Run reviews</button><pre id="reviews"></pre></section><p id="status" role="status"></p></main>
+<section><h2>Customer room</h2><p>Simulated customers review the prototype markup for friction. These are predictions about usability.</p><label>Reviewers <input id="count" type="number" min="1" max="100" value="5"></label> <button id="test">Run reviews</button><pre id="reviews"></pre></section></div><aside><h2>Council conversation</h2><p id="speaker">Waiting for your idea.</p><div id="discussion" role="log" aria-live="polite"></div></aside></div><p id="status" role="status"></p></main>
 <script type="module">
 const el=id=>document.getElementById(id);
 const council={'Elon Musk':'first-principles engineering','Sam Altman':'growth and distribution','Steve Jobs':'product simplicity','Jensen Huang':'technical bottlenecks','Fei-Fei Li':'human-centered AI','Satya Nadella':'enterprise adoption'};
 el('roster').textContent=Object.keys(council).join(' · ');
 let prototype='';
-let engine;
-async function browserAnswer(prompt){
- if(!navigator.gpu)throw Error('Open this studio in a WebGPU-capable browser, such as Chrome or Edge with graphics acceleration enabled.');
- if(!engine){
-   el('status').textContent='Preparing the on-device AI. The first visit downloads the model…';
-   const {CreateMLCEngine}=await import('https://esm.run/@mlc-ai/web-llm@0.2.79');
-   const adapter=await navigator.gpu.requestAdapter();
-   if(!adapter)throw Error('WebGPU could not access a graphics adapter on this device.');
-   const precision=adapter.features.has('shader-f16')?'q4f16_1':'q4f32_1';
-   engine=await CreateMLCEngine('Qwen2.5-Coder-1.5B-Instruct-'+precision+'-MLC',{initProgressCallback:({text})=>{el('status').textContent=text;}});
- }
- const result=await engine.chat.completions.create({messages:[{role:'user',content:prompt}],max_tokens:1200});
- const answer=result.choices[0]?.message.content;
- if(!answer)throw Error('The model returned an empty response. Try again.');
- return answer;
-}
 async function ask(prompt){
- if(location.search.includes('browser=1'))return browserAnswer(prompt);
  const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
  const answer=await r.text(); if(!r.ok)throw Error(answer||'Generation failed');return answer;
 }
@@ -40,13 +23,23 @@ function clearPrototype(){prototype='';el('preview').srcdoc='';el('preview').hid
 action('debate',async()=>{
  const idea=el('idea').value.trim();if(!idea)throw Error('Describe your idea first.');
  clearPrototype();el('brief').value='';el('discussion').textContent='';
+ let transcript='';
+ async function turn(name,prompt){
+   const speaker=el('speaker');speaker.className='thinking';speaker.textContent=name+' is considering the idea…';
+   try {
+     const reply=await ask(prompt);
+     const card=document.createElement('article'),title=document.createElement('strong'),body=document.createElement('p');
+     title.textContent=name;body.textContent=reply;card.append(title,body);
+     const log=el('discussion');log.append(card);log.scrollTop=log.scrollHeight;
+     transcript+=name+' — '+reply+'\n';return reply;
+   } finally {speaker.className='';speaker.textContent='Conversation paused.';}
+ }
  for(const [name,lens] of Object.entries(council)){
  el('status').textContent='Considering '+lens+'…';
- const reply=await ask('As a fictional analyst using the lens of '+lens+', give one supporting point, one objection and a test in under 90 words. Idea: '+idea);
- el('discussion').textContent+=name+' · '+lens+'\n'+reply+'\n\n';
+ await turn(name,'You are a fictional council analyst focused on '+lens+'. Reply to one specific point from the prior speakers if present. Give your reasoning and one test in under 80 words. Idea: '+idea+'\nConversation: '+transcript);
  }
- const debate=await ask('Moderate a rebuttal round between the six fictional perspectives below. Identify the strongest disagreement, any changed minds, and unresolved assumptions. '+el('discussion').textContent);
- el('discussion').textContent+=debate;
+ const debate=await turn('Moderator','Summarize where the council agreed, remaining disagreements and the next experiment. Idea: '+idea+'\n'+transcript);
+ el('speaker').textContent='Council finished.';
  el('brief').value=await ask('Write a concrete one-flow website prototype brief for this idea and discussion. Include audience, interaction and testable assumption. '+idea+'\n'+debate);
 });
 action('build',async()=>{
