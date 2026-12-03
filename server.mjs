@@ -19,7 +19,7 @@ http.createServer(async (req,res) => {
     }
     const {prompt}=JSON.parse(data);
     if(typeof prompt!=='string'||!prompt.trim()){res.writeHead(400).end();return;}
-    const reply=await fetch('http://127.0.0.1:11434/api/generate',{
+    const reply=await fetch(new URL('/api/generate', process.env.MODEL_URL || 'http://127.0.0.1:11434'),{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model,prompt,stream:false,options:{num_predict:1600}}),
       signal:AbortSignal.timeout(240000)
@@ -29,4 +29,4 @@ http.createServer(async (req,res) => {
     if(!result.response?.trim()) throw Error();
     res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'}).end(result.response);
   }catch{res.writeHead(502).end('Check that Ollama is running and the configured model is installed.');}
-}).listen(port,'127.0.0.1',()=>console.log('Open http://127.0.0.1:'+port));
+}).listen(port,process.env.BIND_ADDRESS || '127.0.0.1',()=>console.log('Open http://127.0.0.1:'+port));
