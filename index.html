@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexFounders Studio</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#1d2923;font:17px/1.55 system-ui}main{max-width:850px;margin:auto;padding:5vw 24px}header{color:#306547;font-weight:bold}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(44px,8vw,78px);margin:24px 0}section{padding:24px 0;border-top:1px solid #b6bdaf}textarea,input,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #839888}textarea,iframe{display:block;width:100%;margin:12px 0}button{background:#214c37;color:white;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;font:inherit}iframe{height:360px;background:white}#status{position:sticky;bottom:0;background:#faf7ef}</style>
+<main><header>NexFounders / Studio</header><h1>Bring your idea to the table.</h1>
+<p>Fictional AI perspectives inspired by tech leaders. All dialogue is generated and unaffiliated with the people named.</p>
+<section><h2>Debate room</h2><label for="idea">Who is your idea for, and what problem would it solve?</label><textarea id="idea" rows="3" maxlength="2500"></textarea><p id="roster"></p><button id="debate">Convene the council</button><pre id="discussion"></pre></section>
+<section><h2>Build room</h2><label for="brief">Review and edit the council’s brief</label><textarea id="brief" rows="4"></textarea><button id="build">Build prototype</button><iframe hidden sandbox="allow-scripts" title="Generated prototype" id="preview" referrerpolicy="no-referrer"></iframe></section>
+<section><h2>Customer room</h2><p>Simulated customers review the prototype markup for friction. These are predictions about usability.</p><label>Reviewers <input id="count" type="number" min="1" max="100" value="5"></label> <button id="test">Run reviews</button><pre id="reviews"></pre></section><p id="status" role="status"></p></main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const council={'Elon Musk':'first-principles engineering','Sam Altman':'growth and distribution','Steve Jobs':'product simplicity','Jensen Huang':'technical bottlenecks','Fei-Fei Li':'human-centered AI','Satya Nadella':'enterprise adoption'};
+el('roster').textContent=Object.keys(council).join(' · ');
+let prototype='';
+async function ask(prompt){
+ const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+ const answer=await r.text(); if(!r.ok)throw Error(answer||'Generation failed');return answer;
+}
+function action(id,fn){el(id).onclick=async()=>{
+ const controls=[...document.querySelectorAll('button,input,textarea')];controls.forEach(x=>x.disabled=true);
+ try{await fn();el('status').textContent='Complete.';}catch(e){el('status').textContent=e.message;}
+ finally{controls.forEach(x=>x.disabled=false);}
+};}
+function clearPrototype(){prototype='';el('preview').srcdoc='';el('preview').hidden=true;el('reviews').textContent='';}
+action('debate',async()=>{
+ const idea=el('idea').value.trim();if(!idea)throw Error('Describe your idea first.');
+ clearPrototype();el('brief').value='';el('discussion').textContent='';
+ for(const [name,lens] of Object.entries(council)){
+ el('status').textContent='Considering '+lens+'…';
+ const reply=await ask('As a fictional analyst using the lens of '+lens+', give one supporting point, one objection and a test in under 90 words. Idea: '+idea);
+ el('discussion').textContent+=name+' · '+lens+'\n'+reply+'\n\n';
+ }
+ const debate=await ask('Moderate a rebuttal round between the six fictional perspectives below. Identify the strongest disagreement, any changed minds, and unresolved assumptions. '+el('discussion').textContent);
+ el('discussion').textContent+=debate;
+ el('brief').value=await ask('Write a concrete one-flow website prototype brief for this idea and discussion. Include audience, interaction and testable assumption. '+idea+'\n'+debate);
+});
+action('build',async()=>{
+ const brief=el('brief').value.trim();if(!brief)throw Error('Enter or generate a brief first.');
+ el('status').textContent='Designing the main interaction…';
+ const design=await ask('Design a compact interactive website flow from this brief: '+brief);
+ const html=await ask('Implement this design as one complete HTML document with inline CSS and JS. Local demo only. No network, links, forms or external resources. Output only HTML. '+design);
+ const clean=html.replace(/^\s*```(?:html)?\s*/i,'').replace(/\s*```\s*$/,'');
+ if(!/<(?:html|body|main|section|div)\b/i.test(clean))throw Error('The model returned no page. Retry the build.');
+ prototype=clean;el('reviews').textContent='';el('preview').srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src '+ "'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'" +'">'+clean;el('preview').hidden=false;
+});
+action('test',async()=>{
+ if(!prototype)throw Error('Build a prototype first.');
+ const n=Number(el('count').value);if(!Number.isInteger(n)||n<1||n>100)throw Error('Choose 1 to 100.');
+ const goals=['understand the offer','find costs','start the main task','recover from a mistake','verify completion','compare options','learn prerequisites','find help','check time commitment','review details'];
+ const contexts=['first visit','return visit','small screen','keyboard navigation','limited time','beginner vocabulary','low vision','slow device','interrupted session','shared device'];
+ el('reviews').textContent='';
+ for(let i=0;i<n;i++){const scenario=contexts[Math.floor(i/10)]+' / '+goals[i%10];el('status').textContent='Review '+(i+1)+' of '+n;
+ const feedback=await ask('Review this prototype source from a simulated customer perspective: '+scenario+'. Give one specific observation and suggested improvement in 45 words. Do not claim you clicked anything.\n'+prototype);
+ el('reviews').textContent+=scenario+'\n'+feedback+'\n\n';}
+});
+</script></html>
