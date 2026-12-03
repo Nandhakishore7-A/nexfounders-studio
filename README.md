@@ -2,11 +2,15 @@
 
 Describe a startup idea, hear six fictional AI leadership perspectives debate it, then build a website prototype and review it with simulated customers.
 
-## [Open NexFounders Studio ↗](https://rawcdn.githack.com/Nandhakishore7-A/nexfounders-studio/cb2f803f4ed5727a4fe17f36082f7ffc3cc5632c/index.html?browser=1)
+## Run on your desktop
 
-Open the link, enter your idea, and select **Convene the council**. On the first run your browser downloads the AI model. Use a WebGPU-capable browser and keep the tab open. No terminal, Docker, account or API key is needed for browser mode.
+[Download NexFounders Studio from GitHub](https://github.com/Nandhakishore7-A/nexfounders-studio/archive/refs/heads/main.zip). The studio runs on your own computer. Each fictional council member reads the earlier turns and responds in the animated conversation sidebar.
 
-## Optional Docker setup
+### Windows
+
+Install and open Docker Desktop once. Extract the ZIP and double-click **Start Studio.cmd**. The launcher selects NVIDIA acceleration when Docker can access it and otherwise uses CPU inference. The first run downloads the model. Keep the launcher open during use.
+
+### Other desktops or manual launch
 
 1. Install and open [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Linux users can use Docker Engine with Compose).
 2. On this repository, select **Code → Download ZIP**. Extract it and open a terminal in the folder containing `compose.yaml`.
