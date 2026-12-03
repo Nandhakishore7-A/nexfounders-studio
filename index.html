@@ -10,7 +10,24 @@ const el=id=>document.getElementById(id);
 const council={'Elon Musk':'first-principles engineering','Sam Altman':'growth and distribution','Steve Jobs':'product simplicity','Jensen Huang':'technical bottlenecks','Fei-Fei Li':'human-centered AI','Satya Nadella':'enterprise adoption'};
 el('roster').textContent=Object.keys(council).join(' · ');
 let prototype='';
+let engine;
+async function browserAnswer(prompt){
+ if(!navigator.gpu)throw Error('Open this studio in a WebGPU-capable browser, such as Chrome or Edge with graphics acceleration enabled.');
+ if(!engine){
+   el('status').textContent='Preparing the on-device AI. The first visit downloads the model…';
+   const {CreateMLCEngine}=await import('https://esm.run/@mlc-ai/web-llm@0.2.79');
+   const adapter=await navigator.gpu.requestAdapter();
+   if(!adapter)throw Error('WebGPU could not access a graphics adapter on this device.');
+   const precision=adapter.features.has('shader-f16')?'q4f16_1':'q4f32_1';
+   engine=await CreateMLCEngine('Qwen2.5-Coder-1.5B-Instruct-'+precision+'-MLC',{initProgressCallback:({text})=>{el('status').textContent=text;}});
+ }
+ const result=await engine.chat.completions.create({messages:[{role:'user',content:prompt}],max_tokens:1200});
+ const answer=result.choices[0]?.message.content;
+ if(!answer)throw Error('The model returned an empty response. Try again.');
+ return answer;
+}
 async function ask(prompt){
+ if(location.search.includes('browser=1'))return browserAnswer(prompt);
  const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
  const answer=await r.text(); if(!r.ok)throw Error(answer||'Generation failed');return answer;
 }
